@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Porsche · Dashboard Executivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<style>
+  :root{
+    --bg:#FFFFFF;
+    --surface:#F7F7F7;
+    --ink:#0B0B0B;
+    --ink-soft:#4A4A4A;
+    --line:#E4E4E4;
+    --red:#C00000;
+    --red-soft:rgba(192,0,0,.06);
+    --radius-pill:999px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:'Barlow Condensed',sans-serif; text-transform:uppercase;}
+  a{color:inherit;}
+
+  /* ---------- top nav ---------- */
+  .topnav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 40px; border-bottom:1px solid var(--line);
+  }
+  .wordmark{display:flex; align-items:center; gap:10px;}
+  .crest{width:22px;height:22px; border:1.5px solid var(--ink); border-radius:50%; position:relative; flex:none;}
+  .crest::after{content:''; position:absolute; inset:5px; background:var(--red); border-radius:50%;}
+  .wordmark span{
+    font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.22em;
+    font-size:14px; font-weight:600;
+  }
+  .navlinks{display:flex; gap:28px;}
+  .navlinks a{
+    font-size:11px; text-transform:uppercase; letter-spacing:.12em; font-weight:600;
+    color:var(--ink-soft); text-decoration:none; padding-bottom:2px; border-bottom:1px solid transparent;
+  }
+  .navlinks a.active{color:var(--ink); border-color:var(--red);}
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:64px 40px 40px; border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:flex-end; gap:32px; flex-wrap:wrap;
+  }
+  .hero .eyebrow{
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--red); font-weight:700; margin-bottom:10px;
+  }
+  .hero h1{
+    font-family:'Barlow Condensed',sans-serif; text-transform:uppercase;
+    font-size:clamp(38px,5.5vw,64px); font-weight:700; letter-spacing:.01em;
+    margin:0; line-height:.98;
+  }
+  .hero p{color:var(--ink-soft); font-size:14px; max-width:440px; margin:14px 0 0 0; line-height:1.5;}
+
+  /* ---------- filters (pill toolbar) ---------- */
+  .filters-bar{
+    padding:20px 40px; border-bottom:1px solid var(--line);
+    display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;
+    position:sticky; top:0; z-index:50; background:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+  }
+  .filter-field{display:flex; flex-direction:column; gap:5px;}
+  .filter-field label{
+    font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft); font-weight:600;
+  }
+  select, input[type="date"]{
+    appearance:none;
+    border:1px solid var(--line);
+    background:#fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0l5 6 5-6z" fill="%234A4A4A"/></svg>') no-repeat right 14px center;
+    padding:10px 30px 10px 16px;
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    color:var(--ink);
+    border-radius:var(--radius-pill);
+    min-width:150px;
+    cursor:pointer;
+    transition:border-color .15s;
+  }
+  select:hover, input:hover{border-color:var(--ink);}
+  input[type="date"]{background-image:none; padding-right:16px;}
+  select:focus, input:focus{outline:none; border-color:var(--red);}
+
+  .reset-btn{
+    border:1px solid var(--ink); background:var(--ink); color:#fff;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase; font-weight:600;
+    padding:11px 22px; border-radius:var(--radius-pill); cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:background .15s, border-color .15s;
+  }
+  .reset-btn:hover{background:var(--red); border-color:var(--red);}
+  .reset-btn .arrow{transition:transform .15s;}
+  .reset-btn:hover .arrow{transform:translateX(3px);}
+
+  main{padding:48px 40px; max-width:1440px; margin:0 auto;}
+
+  /* ---------- KPI cards ---------- */
+  .kpis{
+    display:grid; grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--line); border-left:1px solid var(--line);
+    margin-bottom:72px;
+  }
+  .kpi{
+    background:var(--bg); padding:28px 26px; position:relative;
+    border-right:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  .kpi::before{
+    content:''; position:absolute; left:0; top:-1px; height:2px; width:0; background:var(--red);
+    transition:width .25s;
+  }
+  .kpi:hover::before{width:100%;}
+  .kpi .label{font-size:10.5px; text-transform:uppercase; letter-spacing:.12em; color:var(--ink-soft); font-weight:600;}
+  .kpi .value{font-family:'Barlow Condensed',sans-serif; font-size:38px; font-weight:700; margin-top:10px; letter-spacing:.01em;}
+
+  /* ---------- question sections ---------- */
+  section.q{margin-bottom:76px;}
+  .q-head{display:flex; gap:20px; align-items:baseline; margin-bottom:26px; border-bottom:1px solid var(--line); padding-bottom:18px;}
+  .q-index{font-family:'Barlow Condensed',sans-serif; font-size:46px; font-weight:700; color:var(--red); line-height:1;}
+  .q-text .eyebrow{font-size:10.5px; text-transform:uppercase; letter-spacing:.14em; color:var(--ink-soft); font-weight:700; margin-bottom:5px;}
+  .q-text h2{font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; font-size:26px; margin:0; font-weight:600; letter-spacing:.01em;}
+  .q-note{font-size:11.5px; color:var(--ink-soft); margin-top:6px; max-width:640px;}
+
+  .grid-2{display:grid; grid-template-columns:1.1fr .9fr; gap:1px; background:var(--line); border:1px solid var(--line);}
+  .grid-2 .card{border:none;}
+  .card{background:var(--surface); border:1px solid var(--line); padding:22px;}
+  .card h3{
+    font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft);
+    margin:0 0 14px 0; font-weight:700;
+  }
+
+  @media (max-width:900px){
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .grid-2{grid-template-columns:1fr;}
+    .navlinks{display:none;}
+  }
+
+  footer{
+    padding:28px 40px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:11px;
+    text-align:center; letter-spacing:.04em;
+  }
+
+  #empty-state{
+    display:none; text-align:center; padding:60px 20px; color:var(--ink-soft);
+  }
+  #empty-state.show{display:block;}
+
+  /* ---------- floating quick-action rail (referência às ações flutuantes do site oficial) ---------- */
+  .rail{
+    position:fixed; right:22px; top:50%; transform:translateY(-50%); z-index:60;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .rail button{
+    width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:#fff;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    color:var(--ink-soft); transition:all .15s; box-shadow:0 2px 10px rgba(0,0,0,.04);
+  }
+  .rail button:hover{border-color:var(--red); color:var(--red); background:var(--red-soft);}
+  .rail svg{width:16px;height:16px;}
+  @media (max-width:900px){ .rail{display:none;} }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wordmark">
+    <div class="crest"></div>
+    <span>Porsche</span>
+  </div>
+  <div class="navlinks">
+    <a class="active" href="#kpis">Visão Geral</a>
+    <a href="#q1">Modelos</a>
+    <a href="#q2">Regiões</a>
+    <a href="#q3">Receita</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div>
+    <div class="eyebrow">Sales Intelligence</div>
+    <h1>Dashboard<br>Executivo</h1>
+    <p>Panorama de vendas da rede Porsche — mercado Estados Unidos. Use os filtros abaixo para explorar modelo, praça e forma de pagamento.</p>
+  </div>
+</div>
+
+<div class="filters-bar">
+  <div class="filter-field">
+    <label for="fModel">Modelo</label>
+    <select id="fModel"><option value="">Todos os modelos</option></select>
+  </div>
+  <div class="filter-field">
+    <label for="fCity">Cidade</label>
+    <select id="fCity"><option value="">Todas as cidades</option></select>
+  </div>
+  <div class="filter-field">
+    <label for="fState">Estado</label>
+    <select id="fState"><option value="">Todos os estados</option></select>
+  </div>
+  <div class="filter-field">
+    <label for="fPay">Método de pagamento</label>
+    <select id="fPay"><option value="">Todos os métodos</option></select>
+  </div>
+  <div class="filter-field">
+    <label for="fFrom">Período — de</label>
+    <input type="date" id="fFrom">
+  </div>
+  <div class="filter-field">
+    <label for="fTo">Período — até</label>
+    <input type="date" id="fTo">
+  </div>
+  <button class="reset-btn" id="resetBtn">Limpar filtros <span class="arrow">→</span></button>
+</div>
+
+<div class="rail">
+  <button id="railTop" title="Voltar ao topo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+  <button id="railPrint" title="Exportar / imprimir">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+  </button>
+</div>
+
+<main>
+
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="label">Total de Vendas</div><div class="value" id="kpiSales">–</div></div>
+    <div class="kpi"><div class="label">Receita Total</div><div class="value" id="kpiRevenue">–</div></div>
+    <div class="kpi"><div class="label">Ticket Médio</div><div class="value" id="kpiAvg">–</div></div>
+    <div class="kpi"><div class="label">Número de Clientes</div><div class="value" id="kpiCustomers">–</div></div>
+  </div>
+
+  <section class="q" id="q1">
+    <div class="q-head">
+      <div class="q-index">01</div>
+      <div class="q-text">
+        <div class="eyebrow">Pergunta 1</div>
+        <h2>Qual é o modelo mais vendido?</h2>
+      </div>
+    </div>
+    <div class="card">
+      <div id="chartModel" style="width:100%;height:640px;"></div>
+    </div>
+  </section>
+
+  <section class="q" id="q2">
+    <div class="q-head">
+      <div class="q-index">02</div>
+      <div class="q-text">
+        <div class="eyebrow">Pergunta 2</div>
+        <h2>Qual é a região / cidade / estado mais ativo?</h2>
+        <div class="q-note">Nota: a base sanitizada contém cidades e estados dos EUA (não do Brasil) — o mapa abaixo usa a divisão territorial americana, refletindo os dados reais.</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Vendas por estado</h3>
+        <div id="chartMap" style="width:100%;height:460px;"></div>
+      </div>
+      <div class="card">
+        <h3>Top 10 cidades</h3>
+        <div id="chartCities" style="width:100%;height:460px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="q" id="q3">
+    <div class="q-head">
+      <div class="q-index">03</div>
+      <div class="q-text">
+        <div class="eyebrow">Pergunta 3</div>
+        <h2>Qual é a linha evolutiva da receita da empresa?</h2>
+      </div>
+    </div>
+    <div class="card">
+      <div id="chartRevenue" style="width:100%;height:420px;"></div>
+    </div>
+  </section>
+
+  <div id="empty-state">Nenhuma venda encontrada para os filtros selecionados.</div>
+
+</main>
+
+<footer>Porsche Sales Intelligence — dados sanitizados via sanitize_porsche.py</footer>
+
+<script>
+const RAW_DATA = [{"sale_id": 6, "sale_date": "02/29/2024", "customer_name": "Michael Adams", "porsche_model": "718 Cayman", "model_year": 2022, "sale_price": 79500, "vehicle_mileage": 9800, "payment_method": "CashCredit", "city": "Boston", "state": "MA", "salesperson": "Kevin", "delivery_status": "delivered"}, {"sale_id": 7, "sale_date": "03/14/2024", "customer_name": "Sophia Miller", "porsche_model": "911 Turbo S", "model_year": 2024, "sale_price": 235000, "vehicle_mileage": 1200, "payment_method": "transfersBank", "city": "Seattle", "state": "WA", "salesperson": "Amanda Scott", "delivery_status": "delivered"}, {"sale_id": 8, "sale_date": "04/18/2024", "customer_name": "Daniel-Jones", "porsche_model": "Cayenne Coupe", "model_year": 2023, "sale_price": 112750, "vehicle_mileage": 6400, "payment_method": "cardsDigital", "city": "Austin", "state": "TX", "salesperson": "Brian Hall", "delivery_status": "in transit"}, {"sale_id": 9, "sale_date": "04/30/2024", "customer_name": "Olivia Brown", "porsche_model": "Macan S", "model_year": 2021, "sale_price": 68900, "vehicle_mileage": 28, "payment_method": "CashCredit", "city": "Denver", "state": "CO", "salesperson": "Jessica", "delivery_status": "peding approval"}, {"sale_id": 10, "sale_date": "05/22/2024", "customer_name": "Ethan Wilson", "porsche_model": "Taycan 4S", "model_year": 2024, "sale_price": 121000, "vehicle_mileage": 0, "payment_method": "transfersBank", "city": "Los Angeles", "state": "CA", "salesperson": "Thomas King", "delivery_status": "delivered"}, {"sale_id": 11, "sale_date": "08/06/2024", "customer_name": "Ava Martinez", "porsche_model": "Panamera 4", "model_year": 2023, "sale_price": 104500, "vehicle_mileage": 14500, "payment_method": "CashCredit", "city": "Miami", "state": "FL", "salesperson": "Lisa Ray", "delivery_status": "cancelled"}, {"sale_id": 12, "sale_date": "07/11/2024", "customer_name": "Noah Davis", "porsche_model": "911 Carrera S", "model_year": 2020, "sale_price": 96300, "vehicle_mileage": 41000, "payment_method": "cardsDigital", "city": "New York", "state": "NY", "salesperson": "Mark Evans", "delivery_status": "delivered"}, {"sale_id": 13, "sale_date": "07/15/2024", "customer_name": "Isabella Garcia", "porsche_model": "Cayenne E-Hybrid", "model_year": 2022, "sale_price": 89750, "vehicle_mileage": 18900, "payment_method": "transfersBank", "city": "San Diego", "state": "CA", "salesperson": "Nancy Reed", "delivery_status": "peding approval"}, {"sale_id": 14, "sale_date": "08/19/2024", "customer_name": "Liam Rodriguez", "porsche_model": "718 Boxster", "model_year": 2021, "sale_price": 73500, "vehicle_mileage": 22300, "payment_method": "cardsDebit", "city": "Chicago", "state": "IL", "salesperson": "George Bell", "delivery_status": "shipped"}, {"sale_id": 15, "sale_date": "09/02/2024", "customer_name": "Mia Hernandez", "porsche_model": "Macan GTS", "model_year": 2024, "sale_price": 95000, "vehicle_mileage": 3500, "payment_method": "cardsDigital", "city": "Phoenix", "state": "AZ", "salesperson": "Helen Brooks", "delivery_status": "in transit"}, {"sale_id": 16, "sale_date": "09/17/2024", "customer_name": "James Lopez", "porsche_model": "Taycan Turbo", "model_year": 2023, "sale_price": 153200.5, "vehicle_mileage": 11, "payment_method": "walletsInstant", "city": "Dallas", "state": "TX", "salesperson": "Samuel Price", "delivery_status": "delivered"}, {"sale_id": 17, "sale_date": "10/31/2024", "customer_name": "Charlotte Young", "porsche_model": "911 GT3", "model_year": 2024, "sale_price": 241000, "vehicle_mileage": 750, "payment_method": "transfersBank", "city": "Las Vegas", "state": "NV", "salesperson": "Peter Ford", "delivery_status": "peding approval"}, {"sale_id": 18, "sale_date": "05/11/2024", "customer_name": "Benjamin Allen", "porsche_model": "Panamera Turbo S", "model_year": 2022, "sale_price": 132000, "vehicle_mileage": 19250, "payment_method": "CashCredit", "city": "San Jose", "state": "CA", "salesperson": "Angela Green", "delivery_status": "delivered"}, {"sale_id": 19, "sale_date": "12/12/2024", "customer_name": "Amelia King", "porsche_model": "Cayenne Turbo GT", "model_year": 2024, "sale_price": 188000, "vehicle_mileage": 2100, "payment_method": "slipsCryptocurrencies", "city": "Houston", "state": "TX", "salesperson": "Victor Stone", "delivery_status": "wainting delivery"}, {"sale_id": 20, "sale_date": "12/25/2024", "customer_name": "Lucas Wright", "porsche_model": "911 Carrera Cabriolet", "model_year": 2023, "sale_price": 127800, "vehicle_mileage": 12000, "payment_method": "CashCredit", "city": "Atlanta", "state": "GA", "salesperson": "Rachel Turner", "delivery_status": "delivered"}, {"sale_id": 21, "sale_date": "01/06/2025", "customer_name": "Harper Scott", "porsche_model": "Macan", "model_year": 2021, "sale_price": 58900, "vehicle_mileage": 33700, "payment_method": "transfersBank", "city": "Orlando", "state": "FL", "salesperson": "Chris Moore", "delivery_status": "peding approval"}, {"sale_id": 22, "sale_date": "01/31/2025", "customer_name": "Henry Torres", "porsche_model": "718 Spyder RS", "model_year": 2024, "sale_price": 164000, "vehicle_mileage": 900, "payment_method": "cardsDigital", "city": "Portland", "state": "OR", "salesperson": "Laura Hill", "delivery_status": "in transit"}, {"sale_id": 23, "sale_date": "02/14/2025", "customer_name": "Evelyn Nguyen", "porsche_model": "Taycan Cross Turismo", "model_year": 2023, "sale_price": 118500, "vehicle_mileage": 7800, "payment_method": "transfersBank", "city": "Charlotte", "state": "NC", "salesperson": "Martin Young", "delivery_status": "delivered"}, {"sale_id": 24, "sale_date": "02/28/2025", "customer_name": "Alexander Flores", "porsche_model": "Cayenne S", "model_year": 2022, "sale_price": 91300, "vehicle_mileage": 16000, "payment_method": "CashCredit", "city": "Nashville", "state": "TN", "salesperson": "Diana Cooper", "delivery_status": "peding approval"}, {"sale_id": 25, "sale_date": "03/21/2025", "customer_name": "Abigail Carter", "porsche_model": "911 Targa 4S", "model_year": 2024, "sale_price": 158750, "vehicle_mileage": 2500, "payment_method": "cardsDigital", "city": "Minneapolis", "state": "MN", "salesperson": "Steve Gray", "delivery_status": "delivered"}, {"sale_id": 26, "sale_date": "03/28/2025", "customer_name": "Jack Mitchell", "porsche_model": "Panamera", "model_year": 2020, "sale_price": 72000, "vehicle_mileage": 49000, "payment_method": "transfersBank", "city": "Philadelphia", "state": "PA", "salesperson": "Olivia Ross", "delivery_status": "cancelled"}, {"sale_id": 27, "sale_date": "04/09/2025", "customer_name": "Emily Perez", "porsche_model": "Macan Electric", "model_year": 2025, "sale_price": 86500, "vehicle_mileage": 0, "payment_method": "transfersBank", "city": "San Antonio", "state": "TX", "salesperson": "Patrick Wood", "delivery_status": "delivered"}, {"sale_id": 28, "sale_date": "04/30/2025", "customer_name": "William Roberts", "porsche_model": "911 Dakar", "model_year": 2024, "sale_price": 270000, "vehicle_mileage": 1050, "payment_method": "CashCredit", "city": "Salt Lake City", "state": "UT", "salesperson": "Karen Diaz", "delivery_status": "wainting delivery"}, {"sale_id": 29, "sale_date": "05/12/2025", "customer_name": "Sofia Turner", "porsche_model": "Taycan GTS", "model_year": 2023, "sale_price": 139000, "vehicle_mileage": 6250, "payment_method": "cardsDigital", "city": "Raleigh", "state": "NC", "salesperson": "Justin Cox", "delivery_status": "in transit"}, {"sale_id": 30, "sale_date": "06/18/2025", "customer_name": "Mason Phillips", "porsche_model": "Cayenne", "model_year": 2021, "sale_price": 76800, "vehicle_mileage": 38400, "payment_method": "CashCredit", "city": "Detroit", "state": "MI", "salesperson": "Betty Ward", "delivery_status": "delivered"}, {"sale_id": 31, "sale_date": "06/30/2025", "customer_name": "Ella Campbell", "porsche_model": "718 Cayman GT4 RS", "model_year": 2024, "sale_price": 173600, "vehicle_mileage": 400, "payment_method": "transfersBank", "city": "Columbus", "state": "OH", "salesperson": "Gary Reed", "delivery_status": "peding approval"}, {"sale_id": 32, "sale_date": "07/07/2025", "customer_name": "Logan Parker", "porsche_model": "911 Carrera GTS", "model_year": 2022, "sale_price": 119900, "vehicle_mileage": 13600, "payment_method": "CashCredit", "city": "Indianapolis", "state": "IN", "salesperson": "Maria Foster", "delivery_status": "delivered"}, {"sale_id": 33, "sale_date": "07/22/2025", "customer_name": "Grace Evans", "porsche_model": "Panamera 4 E-Hybrid", "model_year": 2023, "sale_price": 109250, "vehicle_mileage": 8900, "payment_method": "cardsDigital", "city": "Fort Worth", "state": "TX", "salesperson": "Harold Bennett", "delivery_status": "in transit"}, {"sale_id": 34, "sale_date": "08/14/2025", "customer_name": "Jacob Edwards", "porsche_model": "Macan T", "model_year": 2022, "sale_price": 82000, "vehicle_mileage": 21750, "payment_method": "transfersBank", "city": "Jacksonville", "state": "FL", "salesperson": "Teresa Cook", "delivery_status": "delivered"}, {"sale_id": 35, "sale_date": "09/01/2025", "customer_name": "Victoria Collins", "porsche_model": "Taycan Turbo S", "model_year": 2025, "sale_price": 214000, "vehicle_mileage": 0, "payment_method": "slipsCryptocurrencies", "city": "San Diego", "state": "CA", "salesperson": "Frank Morgan", "delivery_status": "peding approval"}, {"sale_id": 36, "sale_date": "09/30/2025", "customer_name": "Andrew Simmons", "porsche_model": "911 Carrera", "model_year": 2024, "sale_price": 124500, "vehicle_mileage": 4800, "payment_method": "CashCredit", "city": "Tampa", "state": "FL", "salesperson": "Natalie", "delivery_status": "delivered"}, {"sale_id": 37, "sale_date": "09/18/2025", "customer_name": "Chloe Bennett", "porsche_model": "Cayenne S", "model_year": 2023, "sale_price": 98200, "vehicle_mileage": 12200, "payment_method": "transfersBank", "city": "Sacramento", "state": "CA", "salesperson": "Eric Woods", "delivery_status": "peding approval"}, {"sale_id": 38, "sale_date": "10/04/2025", "customer_name": "Ryan-Cooper", "porsche_model": "Macan", "model_year": 2022, "sale_price": 67500, "vehicle_mileage": 24100, "payment_method": "cardsDigital", "city": "Cleveland", "state": "OH", "salesperson": "Patricia Fox", "delivery_status": "delivered"}, {"sale_id": 39, "sale_date": "10/12/2025", "customer_name": "Hannah Reed", "porsche_model": "Taycan", "model_year": 2025, "sale_price": 116900, "vehicle_mileage": 0, "payment_method": "transfersBank", "city": "Milwaukee", "state": "WI", "salesperson": "Alan Price", "delivery_status": "in transit"}, {"sale_id": 40, "sale_date": "10/29/2025", "customer_name": "Dylan Parker", "porsche_model": "Panamera 4S", "model_year": 2024, "sale_price": 112000, "vehicle_mileage": 9.5, "payment_method": "CashCredit", "city": "Kansas City", "state": "MO", "salesperson": "Sandra Hill", "delivery_status": "delivered"}, {"sale_id": 41, "sale_date": "02/11/2025", "customer_name": "Lily Coleman", "porsche_model": "718 Boxster", "model_year": 2021, "sale_price": 74000, "vehicle_mileage": 31000, "payment_method": "cardsDebit", "city": "Omaha", "state": "NE", "salesperson": "Victor Lee", "delivery_status": "cancelled"}, {"sale_id": 42, "sale_date": "11/16/2025", "customer_name": "Nathan Hughes", "porsche_model": "911 Turbo", "model_year": 2024, "sale_price": 198300, "vehicle_mileage": 2400, "payment_method": "transfersBank", "city": "Albuquerque", "state": "NM", "salesperson": "Monica", "delivery_status": "wainting delivery"}, {"sale_id": 43, "sale_date": "11/18/2025", "customer_name": "Zoe Foster", "porsche_model": "Cayenne Coupe", "model_year": 2023, "sale_price": 103750, "vehicle_mileage": 10900, "payment_method": "transfersBank", "city": "Tucson", "state": "AZ", "salesperson": "Gregory Adams", "delivery_status": "peding approval"}, {"sale_id": 44, "sale_date": "11/30/2025", "customer_name": "Caleb Ward", "porsche_model": "Macan GTS", "model_year": 2024, "sale_price": 93600, "vehicle_mileage": 5800, "payment_method": "cardsDigital", "city": "Fresno", "state": "CA", "salesperson": "Laura West", "delivery_status": "shipped"}, {"sale_id": 45, "sale_date": "12/07/2025", "customer_name": "Stella Brooks", "porsche_model": "Taycan 4S", "model_year": 2025, "sale_price": 129000, "vehicle_mileage": 0, "payment_method": "walletsInstant", "city": "Virginia Beach", "state": "VA", "salesperson": "Henry King", "delivery_status": "in transit"}, {"sale_id": 46, "sale_date": "12/22/2025", "customer_name": "Owen Bryant", "porsche_model": "Panamera Turbo", "model_year": 2022, "sale_price": 136000, "vehicle_mileage": 18400, "payment_method": "CashCredit", "city": "Colorado Springs", "state": "CO", "salesperson": "Amber Clark", "delivery_status": "delivered"}, {"sale_id": 47, "sale_date": "12/31/2025", "customer_name": "Nora Simmons", "porsche_model": "911 GT3 RS", "model_year": 2024, "sale_price": 286500, "vehicle_mileage": 700, "payment_method": "transfersBank", "city": "Arlington", "state": "TX", "salesperson": "Peter Lane", "delivery_status": "peding approval"}, {"sale_id": 48, "sale_date": "01/08/2026", "customer_name": "Isaac Butler", "porsche_model": "Cayenne E-Hybrid", "model_year": 2023, "sale_price": 92800, "vehicle_mileage": 15000, "payment_method": "cardsDigital", "city": "Bakersfield", "state": "CA", "salesperson": "Grace Morris", "delivery_status": "delivered"}, {"sale_id": 49, "sale_date": "01/15/2026", "customer_name": "Leah Henderson", "porsche_model": "Macan T", "model_year": 2022, "sale_price": 72400, "vehicle_mileage": 19750, "payment_method": "CashCredit", "city": "Mesa", "state": "AZ", "salesperson": "Kyle Perry", "delivery_status": "wainting delivery"}, {"sale_id": 50, "sale_date": "01/28/2026", "customer_name": "Christian Bailey", "porsche_model": "Taycan Turbo", "model_year": 2025, "sale_price": 158500, "vehicle_mileage": 3200, "payment_method": "slipsCryptocurrencies", "city": "Atlanta", "state": "GA", "salesperson": "Megan Reed", "delivery_status": "delivered"}, {"sale_id": 51, "sale_date": "02/03/2026", "customer_name": "Audrey Russell", "porsche_model": "718 Cayman", "model_year": 2021, "sale_price": 69900, "vehicle_mileage": 27600, "payment_method": "transfersBank", "city": "Long Beach", "state": "CA", "salesperson": "Carl Simmons", "delivery_status": "peding approval"}, {"sale_id": 52, "sale_date": "02/28/2026", "customer_name": "Hunter Griffin", "porsche_model": "911 Targa 4", "model_year": 2024, "sale_price": 141250, "vehicle_mileage": 2100, "payment_method": "cardsDigital", "city": "Oakland", "state": "CA", "salesperson": "Linda Cole", "delivery_status": "in transit"}, {"sale_id": 53, "sale_date": "02/19/2026", "customer_name": "Scarlett Diaz", "porsche_model": "Panamera", "model_year": 2020, "sale_price": 71500, "vehicle_mileage": 52000, "payment_method": "transfersBank", "city": "Tulsa", "state": "OK", "salesperson": "Martin Brooks", "delivery_status": "delivered"}, {"sale_id": 54, "sale_date": "02/25/2026", "customer_name": "Eli Jenkins", "porsche_model": "Cayenne Turbo", "model_year": 2023, "sale_price": 146800, "vehicle_mileage": 11300, "payment_method": "CashCredit", "city": "Wichita", "state": "KS", "salesperson": "Diana Long", "delivery_status": "peding approval"}, {"sale_id": 55, "sale_date": "03/01/2026", "customer_name": "Madison Powell", "porsche_model": "Macan Electric", "model_year": 2025, "sale_price": 89700, "vehicle_mileage": 0, "payment_method": "cardsDigital", "city": "New Orleans", "state": "LA", "salesperson": "Steve Ross", "delivery_status": "delivered"}, {"sale_id": 56, "sale_date": "03/14/2026", "customer_name": "Adrian Sanders", "porsche_model": "911 Carrera S", "model_year": 2022, "sale_price": 104600, "vehicle_mileage": 15900, "payment_method": "transfersBank", "city": "Honolulu", "state": "HI", "salesperson": "Olivia Cruz", "delivery_status": "cancelled"}, {"sale_id": 57, "sale_date": "03/31/2026", "customer_name": "Penelope Barnes", "porsche_model": "Taycan GTS", "model_year": 2024, "sale_price": 142000, "vehicle_mileage": 6600, "payment_method": "transfersBank", "city": "Anaheim", "state": "CA", "salesperson": "Patrick Wood", "delivery_status": "delivered"}, {"sale_id": 58, "sale_date": "04/08/2026", "customer_name": "Nolan Fisher", "porsche_model": "Cayenne", "model_year": 2021, "sale_price": 78400, "vehicle_mileage": 40250, "payment_method": "CashCredit", "city": "Henderson", "state": "NV", "salesperson": "Karen Stone", "delivery_status": "wainting delivery"}, {"sale_id": 59, "sale_date": "04/30/2026", "customer_name": "Layla Marshall", "porsche_model": "718 Spyder RS", "model_year": 2025, "sale_price": 169000, "vehicle_mileage": 850, "payment_method": "cardsDigital", "city": "Lexington", "state": "KY", "salesperson": "Justin Fox", "delivery_status": "in transit"}, {"sale_id": 60, "sale_date": "04/21/2026", "customer_name": "Gabriel Owens", "porsche_model": "911 Dakar", "model_year": 2024, "sale_price": 268900, "vehicle_mileage": 1400, "payment_method": "CashCredit", "city": "Riverside", "state": "CA", "salesperson": "Betty James", "delivery_status": "delivered"}, {"sale_id": 61, "sale_date": "04/29/2026", "customer_name": "Victoria Hart", "porsche_model": "Panamera 4", "model_year": 2023, "sale_price": 101300, "vehicle_mileage": 12700, "payment_method": "transfersBank", "city": "Corpus Christi", "state": "TX", "salesperson": "Gary Price", "delivery_status": "peding approval"}, {"sale_id": 62, "sale_date": "05/05/2026", "customer_name": "Julian Stone", "porsche_model": "Macan S", "model_year": 2021, "sale_price": 66750, "vehicle_mileage": 29800, "payment_method": "CashCredit", "city": "St. Louis", "state": "MO", "salesperson": "Maria Green", "delivery_status": "delivered"}, {"sale_id": 63, "sale_date": "05/14/2026", "customer_name": "Brooklyn Webb", "porsche_model": "Taycan Cross Turismo", "model_year": 2024, "sale_price": 127900, "vehicle_mileage": 7500, "payment_method": "cardsDigital", "city": "Pittsburgh", "state": "PA", "salesperson": "Harold Young", "delivery_status": "in transit"}, {"sale_id": 64, "sale_date": "05/23/2026", "customer_name": "Aaron Kim", "porsche_model": "Cayenne Turbo GT", "model_year": 2025, "sale_price": 200000, "vehicle_mileage": 1950, "payment_method": "transfersBank", "city": "Cincinnati", "state": "OH", "salesperson": "Teresa Ward", "delivery_status": "delivered"}, {"sale_id": 65, "sale_date": "06/02/2026", "customer_name": "Claire Watson", "porsche_model": "911 Carrera Cabriolet", "model_year": 2023, "sale_price": 132000, "vehicle_mileage": 8800, "payment_method": "slipsCryptocurrencies", "city": "Anchorage", "state": "AK", "salesperson": "Frank Reed", "delivery_status": "peding approval"}, {"sale_id": 66, "sale_date": "06/15/2026", "customer_name": "Sebastian Brooks", "porsche_model": "718 Cayman GT4 RS", "model_year": 2024, "sale_price": 176400, "vehicle_mileage": 600, "payment_method": "CashCredit", "city": "Plano", "state": "TX", "salesperson": "Angela Moore", "delivery_status": "delivered"}, {"sale_id": 67, "sale_date": "06/30/2026", "customer_name": "Bella Ramirez", "porsche_model": "Panamera 4 E-Hybrid", "model_year": 2022, "sale_price": 108500, "vehicle_mileage": 16200, "payment_method": "transfersBank", "city": "Newark", "state": "NJ", "salesperson": "Rachel West", "delivery_status": "cancelled"}, {"sale_id": 68, "sale_date": "07/07/2026", "customer_name": "Miles Peterson", "porsche_model": "Macan", "model_year": 2021, "sale_price": 59000, "vehicle_mileage": 36000, "payment_method": "cardsDigital", "city": "Greensboro", "state": "NC", "salesperson": "Thomas Fox", "delivery_status": "wainting delivery"}, {"sale_id": 69, "sale_date": "07/20/2026", "customer_name": "Skylar Rogers", "porsche_model": "Taycan Turbo S", "model_year": 2025, "sale_price": 218000, "vehicle_mileage": 0, "payment_method": "transfersBank", "city": "Lincoln", "state": "NE", "salesperson": "Lisa Dunn", "delivery_status": "peding approval"}, {"sale_id": 70, "sale_date": "07/31/2026", "customer_name": "Dominic Kelly", "porsche_model": "Cayenne S", "model_year": 2024, "sale_price": 99950, "vehicle_mileage": 5300, "payment_method": "cardsDebit", "city": "Jersey City", "state": "NJ", "salesperson": "Brian Allen", "delivery_status": "delivered"}, {"sale_id": 71, "sale_date": "04/08/2026", "customer_name": "Lucy Howard", "porsche_model": "911 Carrera GTS", "model_year": 2024, "sale_price": 121750, "vehicle_mileage": 9450, "payment_method": "CashCredit", "city": "Chandler", "state": "AZ", "salesperson": "George Hall", "delivery_status": "delivered"}, {"sale_id": 72, "sale_date": "08/18/2026", "customer_name": "Everett Cox", "porsche_model": "718 Boxster GTS", "model_year": 2023, "sale_price": 91500, "vehicle_mileage": 13300, "payment_method": "cardsDigital", "city": "Reno", "state": "NV", "salesperson": "Helen King", "delivery_status": "shipped"}, {"sale_id": 73, "sale_date": "08/31/2026", "customer_name": "Maya Rivera", "porsche_model": "Panamera Turbo S", "model_year": 2022, "sale_price": 134000, "vehicle_mileage": 20100, "payment_method": "transfersBank", "city": "Buffalo", "state": "NY", "salesperson": "Samuel Price", "delivery_status": "in transit"}, {"sale_id": 74, "sale_date": "09/09/2026", "customer_name": "Connor Ward", "porsche_model": "Macan GTS", "model_year": 2024, "sale_price": 96800, "vehicle_mileage": 0, "payment_method": "walletsInstant", "city": "Durham", "state": "NC", "salesperson": "Peter Ford", "delivery_status": "delivered"}, {"sale_id": 75, "sale_date": "09/17/2026", "customer_name": "Eliana Bell", "porsche_model": "Taycan 4S", "model_year": 2025, "sale_price": 131600, "vehicle_mileage": 2900, "payment_method": "transfersBank", "city": "Laredo", "state": "TX", "salesperson": "Angela Green", "delivery_status": "peding approval"}, {"sale_id": 76, "sale_date": "09/28/2026", "customer_name": "Cameron Murphy", "porsche_model": "Cayenne E-Hybrid", "model_year": 2023, "sale_price": 94300, "vehicle_mileage": 13100, "payment_method": "CashCredit", "city": "Madison", "state": "WI", "salesperson": "Victor Stone", "delivery_status": "delivered"}, {"sale_id": 77, "sale_date": "10/06/2026", "customer_name": "Ariana Cook", "porsche_model": "911 Turbo S", "model_year": 2025, "sale_price": 242000, "vehicle_mileage": 1100, "payment_method": "slipsCryptocurrencies", "city": "Lubbock", "state": "TX", "salesperson": "Rachel Turner", "delivery_status": "wainting delivery"}, {"sale_id": 78, "sale_date": "10/16/2026", "customer_name": "Wesley Morgan", "porsche_model": "718 Cayman S", "model_year": 2022, "sale_price": 82750, "vehicle_mileage": 22500, "payment_method": "CashCredit", "city": "Toledo", "state": "OH", "salesperson": "Chris Moore", "delivery_status": "cancelled"}, {"sale_id": 79, "sale_date": "10/29/2026", "customer_name": "Naomi Peterson", "porsche_model": "Macan Electric", "model_year": 2026, "sale_price": 91300, "vehicle_mileage": 0, "payment_method": "transfersBank", "city": "Irvine", "state": "CA", "salesperson": "Laura Hill", "delivery_status": "delivered"}, {"sale_id": 80, "sale_date": "11/03/2026", "customer_name": "Jason Perry", "porsche_model": "Panamera", "model_year": 2021, "sale_price": 79900, "vehicle_mileage": 44800, "payment_method": "cardsDigital", "city": "Garland", "state": "TX", "salesperson": "Martin Young", "delivery_status": "peding approval"}, {"sale_id": 81, "sale_date": "11/30/2026", "customer_name": "Riley Flores", "porsche_model": "Cayenne Coupe", "model_year": 2024, "sale_price": 111000, "vehicle_mileage": 6700, "payment_method": "transfersBank", "city": "Irving", "state": "TX", "salesperson": "Diana Cooper", "delivery_status": "in transit"}, {"sale_id": 82, "sale_date": "12/11/2026", "customer_name": "Hazel Long", "porsche_model": "911 Targa 4S", "model_year": 2023, "sale_price": 156500, "vehicle_mileage": 4200, "payment_method": "CashCredit", "city": "Chesapeake", "state": "VA", "salesperson": "Steve Gray", "delivery_status": "delivered"}, {"sale_id": 83, "sale_date": "12/24/2026", "customer_name": "Easton Bailey", "porsche_model": "Taycan", "model_year": 2025, "sale_price": 119900, "vehicle_mileage": 1250, "payment_method": "cardsDigital", "city": "Scottsdale", "state": "AZ", "salesperson": "Olivia Ross", "delivery_status": "peding approval"}, {"sale_id": 84, "sale_date": "12/31/2026", "customer_name": "Aurora Cooper", "porsche_model": "Macan T", "model_year": 2022, "sale_price": 73200, "vehicle_mileage": 18600, "payment_method": "transfersBank", "city": "Norfolk", "state": "VA", "salesperson": "Patrick Wood", "delivery_status": "delivered"}, {"sale_id": 85, "sale_date": "12/28/2026", "customer_name": "Colton Richardson", "porsche_model": "911 GT3", "model_year": 2024, "sale_price": 224000, "vehicle_mileage": 3000, "payment_method": "transfersBank", "city": "Boise", "state": "ID", "salesperson": "Karen Diaz", "delivery_status": "wainting delivery"}, {"sale_id": 86, "sale_date": "01/15/2027", "customer_name": "Mason Stewart", "porsche_model": "911 Carrera", "model_year": 2024, "sale_price": 126900, "vehicle_mileage": 7200, "payment_method": "CashCredit", "city": "Orlando", "state": "FL", "salesperson": "Kevin Brown", "delivery_status": "delivered"}, {"sale_id": 87, "sale_date": "01/29/2027", "customer_name": "Harper Reed", "porsche_model": "Cayenne", "model_year": 2023, "sale_price": 84500, "vehicle_mileage": 21400, "payment_method": "transfersBank", "city": "San Jose", "state": "CA", "salesperson": "Amanda Lee", "delivery_status": "peding approval"}, {"sale_id": 88, "sale_date": "02/11/2027", "customer_name": "Tyler-Morris", "porsche_model": "Macan S", "model_year": 2022, "sale_price": 69800, "vehicle_mileage": 26300, "payment_method": "cardsDigital", "city": "Tampa", "state": "FL", "salesperson": "Brian Hall", "delivery_status": "delivered"}, {"sale_id": 89, "sale_date": "02/28/2027", "customer_name": "Natalie Brooks", "porsche_model": "Taycan 4S", "model_year": 2025, "sale_price": 132700, "vehicle_mileage": 0, "payment_method": "transfersBank", "city": "Denver", "state": "CO", "salesperson": "Jessica White", "delivery_status": "in transit"}, {"sale_id": 90, "sale_date": "03/05/2027", "customer_name": "Brandon Parker", "porsche_model": "Panamera", "model_year": 2021, "sale_price": 81000, "vehicle_mileage": 42, "payment_method": "CashCredit", "city": "Austin", "state": "TX", "salesperson": "Thomas King", "delivery_status": "delivered"}, {"sale_id": 91, "sale_date": "03/18/2027", "customer_name": "Lauren Foster", "porsche_model": "718 Cayman", "model_year": 2023, "sale_price": 78900, "vehicle_mileage": 17500, "payment_method": "cardsDebit", "city": "Seattle", "state": "WA", "salesperson": "Victor Lee", "delivery_status": "cancelled"}, {"sale_id": 92, "sale_date": "04/02/2027", "customer_name": "Adam Hughes", "porsche_model": "911 Turbo S", "model_year": 2026, "sale_price": 249300, "vehicle_mileage": 900, "payment_method": "transfersBank", "city": "Boston", "state": "MA", "salesperson": "Monica Green", "delivery_status": "wainting delivery"}, {"sale_id": 93, "sale_date": "04/15/2027", "customer_name": "Julia Coleman", "porsche_model": "Cayenne Coupe", "model_year": 2024, "sale_price": 108750, "vehicle_mileage": 8900, "payment_method": "transfersBank", "city": "Phoenix", "state": "AZ", "salesperson": "Gregory Adams", "delivery_status": "peding approval"}, {"sale_id": 94, "sale_date": "04/30/2027", "customer_name": "Caleb Simmons", "porsche_model": "Macan Electric", "model_year": 2026, "sale_price": 92600, "vehicle_mileage": 0, "payment_method": "cardsDigital", "city": "Chicago", "state": "IL", "salesperson": "Laura West", "delivery_status": "shipped"}, {"sale_id": 95, "sale_date": "05/12/2027", "customer_name": "Ariana Price", "porsche_model": "Taycan Turbo", "model_year": 2025, "sale_price": 164000, "vehicle_mileage": 0, "payment_method": "walletsInstant", "city": "Dallas", "state": "TX", "salesperson": "Henry King", "delivery_status": "in transit"}, {"sale_id": 96, "sale_date": "05/27/2027", "customer_name": "Owen Rivera", "porsche_model": "Panamera 4S", "model_year": 2024, "sale_price": 119000, "vehicle_mileage": 13400, "payment_method": "CashCredit", "city": "San Francisco", "state": "CA", "salesperson": "Amber Clark", "delivery_status": "delivered"}, {"sale_id": 97, "sale_date": "06/30/2027", "customer_name": "Nora Bennett", "porsche_model": "911 GT3", "model_year": 2026, "sale_price": 232500, "vehicle_mileage": 1700, "payment_method": "transfersBank", "city": "Las Vegas", "state": "NV", "salesperson": "Peter Lane", "delivery_status": "peding approval"}, {"sale_id": 98, "sale_date": "06/18/2027", "customer_name": "Isaac Turner", "porsche_model": "Cayenne E-Hybrid", "model_year": 2023, "sale_price": 96800, "vehicle_mileage": 14000, "payment_method": "cardsDigital", "city": "Charlotte", "state": "NC", "salesperson": "Grace Morris", "delivery_status": "delivered"}, {"sale_id": 99, "sale_date": "07/03/2027", "customer_name": "Leah Scott", "porsche_model": "Macan T", "model_year": 2022, "sale_price": 74400, "vehicle_mileage": 20750, "payment_method": "CashCredit", "city": "Mesa", "state": "AZ", "salesperson": "Kyle Perry", "delivery_status": "wainting delivery"}, {"sale_id": 100, "sale_date": "07/22/2027", "customer_name": "Christian Bailey", "porsche_model": "Taycan GTS", "model_year": 2025, "sale_price": 148500, "vehicle_mileage": 5200, "payment_method": "slipsCryptocurrencies", "city": "Atlanta", "state": "GA", "salesperson": "Megan Reed", "delivery_status": "delivered"}, {"sale_id": 101, "sale_date": "08/08/2027", "customer_name": "Audrey Russell", "porsche_model": "718 Boxster", "model_year": 2021, "sale_price": 71900, "vehicle_mileage": 29600, "payment_method": "transfersBank", "city": "Long Beach", "state": "CA", "salesperson": "Carl Simmons", "delivery_status": "peding approval"}, {"sale_id": 102, "sale_date": "08/31/2027", "customer_name": "Hunter Griffin", "porsche_model": "911 Targa 4", "model_year": 2024, "sale_price": 143250, "vehicle_mileage": 3100, "payment_method": "cardsDigital", "city": "Oakland", "state": "CA", "salesperson": "Linda Cole", "delivery_status": "in transit"}, {"sale_id": 103, "sale_date": "09/19/2027", "customer_name": "Scarlett Diaz", "porsche_model": "Panamera Turbo", "model_year": 2020, "sale_price": 137500, "vehicle_mileage": 48000, "payment_method": "transfersBank", "city": "Tulsa", "state": "OK", "salesperson": "Martin Brooks", "delivery_status": "delivered"}, {"sale_id": 104, "sale_date": "09/25/2027", "customer_name": "Eli Jenkins", "porsche_model": "Cayenne Turbo GT", "model_year": 2025, "sale_price": 204800, "vehicle_mileage": 3300, "payment_method": "CashCredit", "city": "Wichita", "state": "KS", "salesperson": "Diana Long", "delivery_status": "peding approval"}, {"sale_id": 105, "sale_date": "10/01/2027", "customer_name": "Madison Powell", "porsche_model": "911 Dakar", "model_year": 2024, "sale_price": 271700, "vehicle_mileage": 1050, "payment_method": "cardsDigital", "city": "New Orleans", "state": "LA", "salesperson": "Steve Ross", "delivery_status": "delivered"}];
+
+const FONT = "Inter, sans-serif";
+const COLORS = { red: "#C00000", ink: "#0B0B0B", inkSoft:"#4A4A4A", line:"#E4E4E4", surface:"#F7F7F7" };
+
+document.getElementById('railTop').addEventListener('click', ()=>window.scrollTo({top:0, behavior:'smooth'}));
+document.getElementById('railPrint').addEventListener('click', ()=>window.print());
+
+function parseMMDDYYYY(s){
+  const [m,d,y] = s.split('/').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function fmtMoney(v){
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+function fmtInt(v){ return v.toLocaleString('en-US'); }
+
+// ---------- populate filters ----------
+function uniqueSorted(arr){ return [...new Set(arr)].filter(Boolean).sort(); }
+
+function populateSelect(id, values){
+  const sel = document.getElementById(id);
+  values.forEach(v=>{
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+}
+
+populateSelect('fModel', uniqueSorted(RAW_DATA.map(d=>d.porsche_model)));
+populateSelect('fCity', uniqueSorted(RAW_DATA.map(d=>d.city)));
+populateSelect('fState', uniqueSorted(RAW_DATA.map(d=>d.state)));
+populateSelect('fPay', uniqueSorted(RAW_DATA.map(d=>d.payment_method)));
+
+const allDates = RAW_DATA.map(d=>parseMMDDYYYY(d.sale_date));
+const minDate = new Date(Math.min(...allDates));
+const maxDate = new Date(Math.max(...allDates));
+document.getElementById('fFrom').value = minDate.toISOString().slice(0,10);
+document.getElementById('fTo').value = maxDate.toISOString().slice(0,10);
+document.getElementById('fFrom').min = minDate.toISOString().slice(0,10);
+document.getElementById('fFrom').max = maxDate.toISOString().slice(0,10);
+document.getElementById('fTo').min = minDate.toISOString().slice(0,10);
+document.getElementById('fTo').max = maxDate.toISOString().slice(0,10);
+
+const filterIds = ['fModel','fCity','fState','fPay','fFrom','fTo'];
+filterIds.forEach(id=>{
+  document.getElementById(id).addEventListener('change', render);
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  document.getElementById('fModel').value='';
+  document.getElementById('fCity').value='';
+  document.getElementById('fState').value='';
+  document.getElementById('fPay').value='';
+  document.getElementById('fFrom').value = minDate.toISOString().slice(0,10);
+  document.getElementById('fTo').value = maxDate.toISOString().slice(0,10);
+  render();
+});
+
+function getFiltered(){
+  const model = document.getElementById('fModel').value;
+  const city = document.getElementById('fCity').value;
+  const state = document.getElementById('fState').value;
+  const pay = document.getElementById('fPay').value;
+  const from = new Date(document.getElementById('fFrom').value);
+  const to = new Date(document.getElementById('fTo').value);
+  to.setHours(23,59,59,999);
+
+  return RAW_DATA.filter(d=>{
+    if(model && d.porsche_model !== model) return false;
+    if(city && d.city !== city) return false;
+    if(state && d.state !== state) return false;
+    if(pay && d.payment_method !== pay) return false;
+    const dt = parseMMDDYYYY(d.sale_date);
+    if(dt < from || dt > to) return false;
+    return true;
+  });
+}
+
+const plotlyBaseLayout = {
+  font:{family:FONT, color:COLORS.ink, size:12},
+  paper_bgcolor:'rgba(0,0,0,0)',
+  plot_bgcolor:'rgba(0,0,0,0)',
+  margin:{l:120,r:20,t:10,b:40}
+};
+const plotlyConfig = {displayModeBar:false, responsive:true};
+
+function render(){
+  const data = getFiltered();
+  const emptyEl = document.getElementById('empty-state');
+
+  if(data.length === 0){
+    emptyEl.classList.add('show');
+    document.getElementById('kpiSales').textContent = '0';
+    document.getElementById('kpiRevenue').textContent = '$0';
+    document.getElementById('kpiAvg').textContent = '$0';
+    document.getElementById('kpiCustomers').textContent = '0';
+    ['chartModel','chartMap','chartCities','chartRevenue'].forEach(id=>Plotly.purge(id));
+    return;
+  } else {
+    emptyEl.classList.remove('show');
+  }
+
+  // ---------- KPIs ----------
+  const totalSales = data.length;
+  const totalRevenue = data.reduce((s,d)=>s+Number(d.sale_price),0);
+  const avgTicket = totalRevenue/totalSales;
+  const numCustomers = new Set(data.map(d=>d.customer_name)).size;
+
+  document.getElementById('kpiSales').textContent = fmtInt(totalSales);
+  document.getElementById('kpiRevenue').textContent = fmtMoney(totalRevenue);
+  document.getElementById('kpiAvg').textContent = fmtMoney(avgTicket);
+  document.getElementById('kpiCustomers').textContent = fmtInt(numCustomers);
+
+  // ---------- Q1: modelo mais vendido ----------
+  const modelCounts = {};
+  data.forEach(d=>{ modelCounts[d.porsche_model] = (modelCounts[d.porsche_model]||0)+1; });
+  const modelEntries = Object.entries(modelCounts).sort((a,b)=>a[1]-b[1]);
+
+  Plotly.newPlot('chartModel', [{
+    type:'bar', orientation:'h',
+    x:modelEntries.map(e=>e[1]),
+    y:modelEntries.map(e=>e[0]),
+    marker:{color: modelEntries.map((e,i)=> i===modelEntries.length-1 ? COLORS.red : COLORS.inkSoft)},
+    hovertemplate:'%{y}<br>%{x} vendas<extra></extra>'
+  }], {
+    ...plotlyBaseLayout,
+    margin:{l:190,r:30,t:10,b:40},
+    xaxis:{title:'Quantidade de vendas', gridcolor:COLORS.line, zeroline:false},
+    yaxis:{automargin:true}
+  }, plotlyConfig);
+
+  // ---------- Q2a: mapa por estado ----------
+  const stateCounts = {};
+  data.forEach(d=>{ stateCounts[d.state] = (stateCounts[d.state]||0)+1; });
+  const stateList = Object.keys(stateCounts);
+
+  Plotly.newPlot('chartMap', [{
+    type:'choropleth',
+    locationmode:'USA-states',
+    locations: stateList,
+    z: stateList.map(s=>stateCounts[s]),
+    colorscale:[[0,COLORS.surface],[1,COLORS.red]],
+    marker:{line:{color:'#fff', width:1}},
+    colorbar:{thickness:12, len:0.8, tickfont:{size:10}}
+  }], {
+    ...plotlyBaseLayout,
+    geo:{scope:'usa', bgcolor:'rgba(0,0,0,0)', lakecolor:'#fff'},
+    margin:{l:0,r:0,t:0,b:0}
+  }, plotlyConfig);
+
+  // ---------- Q2b: top 10 cidades ----------
+  const cityCounts = {};
+  data.forEach(d=>{ cityCounts[d.city] = (cityCounts[d.city]||0)+1; });
+  const topCities = Object.entries(cityCounts).sort((a,b)=>b[1]-a[1]).slice(0,10).reverse();
+
+  Plotly.newPlot('chartCities', [{
+    type:'bar', orientation:'h',
+    x:topCities.map(e=>e[1]),
+    y:topCities.map(e=>e[0]),
+    marker:{color: topCities.map((e,i)=> i===topCities.length-1 ? COLORS.red : COLORS.inkSoft)},
+    hovertemplate:'%{y}<br>%{x} vendas<extra></extra>'
+  }], {
+    ...plotlyBaseLayout,
+    margin:{l:130,r:30,t:10,b:40},
+    xaxis:{title:'Quantidade de vendas', gridcolor:COLORS.line, zeroline:false},
+    yaxis:{automargin:true}
+  }, plotlyConfig);
+
+  // ---------- Q3: evolucao da receita ----------
+  const monthly = {};
+  data.forEach(d=>{
+    const dt = parseMMDDYYYY(d.sale_date);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+    monthly[key] = (monthly[key]||0) + Number(d.sale_price);
+  });
+  const months = Object.keys(monthly).sort();
+  const monthLabels = months.map(m=>{
+    const [y,mo] = m.split('-');
+    const dt = new Date(Number(y), Number(mo)-1, 1);
+    return dt.toLocaleDateString('pt-BR', {month:'short', year:'2-digit'});
+  });
+
+  Plotly.newPlot('chartRevenue', [{
+    type:'scatter', mode:'lines+markers',
+    x:monthLabels, y:months.map(m=>monthly[m]),
+    line:{color:COLORS.red, width:3, shape:'spline'},
+    marker:{color:COLORS.red, size:6},
+    fill:'tozeroy', fillcolor:'rgba(192,0,0,0.06)',
+    hovertemplate:'%{x}<br>Receita: $%{y:,.0f}<extra></extra>'
+  }], {
+    ...plotlyBaseLayout,
+    margin:{l:70,r:30,t:10,b:50},
+    xaxis:{gridcolor:COLORS.line, zeroline:false},
+    yaxis:{title:'Receita (US$)', gridcolor:COLORS.line, zeroline:false, tickprefix:'$'}
+  }, plotlyConfig);
+}
+
+render();
+</script>
+</body>
+</html>
